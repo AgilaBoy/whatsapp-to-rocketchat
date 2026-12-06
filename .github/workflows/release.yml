@@ -1,0 +1,50 @@
+name: Build Release Binaries
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact_name: whatsapp-to-rocketchat-linux
+            pyinstaller_args: --onefile --windowed --name whatsapp-to-rocketchat-linux
+          - os: windows-latest
+            artifact_name: whatsapp-to-rocketchat-windows.exe
+            pyinstaller_args: --onefile --windowed --name whatsapp-to-rocketchat-windows
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v4
+
+      - name: Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Linux Tkinter installieren (falls Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: sudo apt-get update && sudo apt-get install -y python3-tk
+
+      - name: Abhängigkeiten & PyInstaller installieren
+        run: |
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Programmdatei bauen
+        run: |
+          pyinstaller ${{ matrix.pyinstaller_args }} app.py
+
+      - name: Datei an GitHub Release anhängen
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/${{ matrix.artifact_name }}
