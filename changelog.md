@@ -1,6 +1,4 @@
-cat << 'EOF' > CHANGELOG.md
 🇬🇧 **English** | 🇩🇪 [Deutsch](CHANGELOG.de.md)
-
 # Changelog
 
 All notable changes to the **WhatsApp to Rocket.Chat Importer** project will be documented in this file.
@@ -40,4 +38,3 @@ The format is based on [Keep a Changelog](https://keepachangelog.com), and this 
   * Local credential persistence (`config.json`, excluded via `.gitignore`).
   * Optional chat history cleanup (`rooms.cleanHistory`) with confirmation prompt.
   * Automated GitHub Actions workflow (`.github/workflows/release.yml`) to build standalone Windows (`.exe`) and Linux binaries on every version tag.
-EOF
