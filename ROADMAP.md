@@ -7,7 +7,7 @@ This roadmap outlines the planned features and milestones to evolve this tool fr
 ## ✅ v0.1 – Foundation & Core Importer (Current Release)
 - [x] Cross-platform Desktop GUI built with Python & Tkinter (Linux, Windows, macOS).
 - [x] Support for official WhatsApp `.zip` exports (iOS & Android formats).
-- [x] Support for [WhatsApp Chat Exporter](https://github.com/AgilaBoy/whatsapp-to-rocketchat.git) outputs (`.txt` + `separated/` media folders).
+- [x] Support for [WhatsApp Chat Exporter](https://github.com/KnugiHK/Whatsapp-Chat-Exporter) outputs (`.txt` + `separated/` media folders).
 - [x] Full compatibility with modern Rocket.Chat 2-step media uploads (`rooms.media` + `rooms.mediaConfirm`).
 - [x] Unicode NFC normalization to prevent missing attachments with special characters/umlauts (`ä`, `ö`, `ü`).
 - [x] Local configuration storage (`config.json`), connection test, and chat history cleanup (`rooms.cleanHistory`).
