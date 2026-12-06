@@ -9,13 +9,14 @@ import requests
 
 
 class RocketChatWhatsAppImporter:
-    def __init__(self, url: str, user_id: str, auth_token: str, delay: float = 0.15):
+    def __init__(self, url: str, user_id: str, auth_token: str, delay: float = 0.15, max_msg_len: int = 4500):
         self.url = url.rstrip("/")
         self.headers = {
             "X-User-Id": user_id.strip(),
             "X-Auth-Token": auth_token.strip(),
         }
         self.delay = delay
+        self.max_msg_len = max(500, int(max_msg_len))
         self._stop_requested = False
 
     def stop(self):
@@ -27,6 +28,42 @@ class RocketChatWhatsAppImporter:
             user = r.json().get("username", "Unbekannt")
             return f"Verbunden als @{user}"
         raise RuntimeError(f"Verbindung fehlgeschlagen ({r.status_code}): {r.text}")
+
+    def set_server_max_size(self, new_limit: int):
+        """Setzt das globale Rocket.Chat-Zeichenlimit per Admin-API hoch."""
+        r = requests.post(
+            f"{self.url}/api/v1/settings/Message_MaxAllowedSize",
+            headers={**self.headers, "Content-Type": "application/json"},
+            json={"value": int(new_limit)},
+            timeout=10,
+        )
+        if r.status_code != 200 or not r.json().get("success"):
+            raise RuntimeError(f"Konnte Server-Limit nicht ändern (Admin-Rechte erforderlich): {r.text}")
+
+    def _split_text(self, prefix: str, text: str) -> list[str]:
+        """Teilt überlange Nachrichten sauber in mehrere Blöcke unterhalb von max_msg_len auf."""
+        full = f"{prefix} {text}".strip()
+        if len(full) <= self.max_msg_len:
+            return [full]
+
+        chunks = []
+        remaining = text
+        part = 1
+        while remaining:
+            header = f"{prefix} *(Teil {part})*\n"
+            avail = max(200, self.max_msg_len - len(header))
+            if len(remaining) <= avail:
+                chunks.append(header + remaining)
+                break
+            cut = remaining.rfind("\n", 0, avail)
+            if cut < avail // 2:
+                cut = remaining.rfind(" ", 0, avail)
+            if cut <= 0:
+                cut = avail
+            chunks.append(header + remaining[:cut].rstrip())
+            remaining = remaining[cut:].lstrip()
+            part += 1
+        return chunks
 
     def get_room_id(self, target: str) -> str:
         target = target.strip()
@@ -72,17 +109,16 @@ class RocketChatWhatsAppImporter:
         )
         if r.status_code != 200 or not r.json().get("success"):
             raise RuntimeError(f"Bereinigen fehlgeschlagen: {r.text}")
-
-    def _upload_media(self, room_id: str, filename: str, file_bytes: bytes, description: str):
+        def _upload_media(self, room_id: str, filename: str, file_bytes: bytes, description: str):
         mime_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+        short_desc = description[:self.max_msg_len]
         r = requests.post(
             f"{self.url}/api/v1/rooms.media/{room_id}",
             headers=self.headers,
             files={"file": (filename, file_bytes, mime_type)},
-            data={"description": description},
+            data={"description": short_desc},
             timeout=60,
         )
-        # Unterstützt das neuere 2-Schritt-Uploadverfahren (Rocket.Chat v6/v7+)
         if r.status_code in (200, 201) and r.json().get("success"):
             file_obj = r.json().get("file", {})
             if "_id" in file_obj:
@@ -90,7 +126,7 @@ class RocketChatWhatsAppImporter:
                 r2 = requests.post(
                     f"{self.url}/api/v1/rooms.mediaConfirm/{room_id}/{file_id}",
                     headers={**self.headers, "Content-Type": "application/json"},
-                    json={"description": description},
+                    json={"description": short_desc},
                     timeout=30,
                 )
                 if r2.status_code in (200, 201):
@@ -167,7 +203,6 @@ class RocketChatWhatsAppImporter:
                 attached_file = None
                 caption = ""
 
-                # 1. WhatsApp Chat Exporter Format: <media file in .../DATEI>
                 m_exp = re.search(r"<media file in .+/([^/>]+)>", text)
                 if m_exp:
                     raw_name = unicodedata.normalize("NFC", m_exp.group(1).strip())
@@ -177,7 +212,6 @@ class RocketChatWhatsAppImporter:
                     else:
                         log_cb(f"Hinweis Zeile {idx}: Datei '{raw_name}' nicht gefunden.")
                 else:
-                    # 2. Offizieller WhatsApp Export
                     first_line, *rest_lines = text.splitlines()
                     first_clean = unicodedata.normalize("NFC", first_line.strip())
                     for mp in media_patterns:
@@ -194,16 +228,23 @@ class RocketChatWhatsAppImporter:
                     file_bytes = zf.read(src_loc) if src_type == "zip" else Path(src_loc).read_bytes()
                     desc = f"{prefix} {caption}".strip()
                     r = self._upload_media(room_id, attached_file, file_bytes, desc)
+                    if r.status_code not in (200, 201):
+                        log_cb(f"Warnung Zeile {idx}: HTTP {r.status_code} - {r.text}")
                 else:
-                    r = requests.post(
-                        f"{self.url}/api/v1/chat.postMessage",
-                        headers={**self.headers, "Content-Type": "application/json"},
-                        json={"roomId": room_id, "text": f"{prefix} {text}"},
-                        timeout=15,
-                    )
-
-                if r.status_code not in (200, 201):
-                    log_cb(f"Warnung Zeile {idx}: HTTP {r.status_code} - {r.text}")
+                    chunks = self._split_text(prefix, text)
+                    if len(chunks) > 1:
+                        log_cb(f"Info Zeile {idx}: Überlange Nachricht in {len(chunks)} Teile aufgeteilt.")
+                    for chunk in chunks:
+                        r = requests.post(
+                            f"{self.url}/api/v1/chat.postMessage",
+                            headers={**self.headers, "Content-Type": "application/json"},
+                            json={"roomId": room_id, "text": chunk},
+                            timeout=15,
+                        )
+                        if r.status_code not in (200, 201):
+                            log_cb(f"Warnung Zeile {idx}: HTTP {r.status_code} - {r.text}")
+                        if len(chunks) > 1:
+                            time.sleep(self.delay)
 
                 if progress_cb:
                     progress_cb(idx, total)

@@ -12,8 +12,8 @@ CONFIG_FILE = Path("config.json")
 class WhatsAppToRocketChatApp:
     def __init__(self, root: tk.Tk):
         self.root = root
-        self.root.title("WhatsApp to Rocket.Chat Importer")
-        self.root.geometry("740x700")
+        self.root.title("WhatsApp to Rocket.Chat Importer v0.1.1")
+        self.root.geometry("760x710")
         self.root.resizable(True, True)
 
         self.importer = None
@@ -90,21 +90,30 @@ class WhatsAppToRocketChatApp:
         self.med_entry.pack(side="left", fill="x", expand=True, padx=6)
         ttk.Button(med_r, text="Ordner wählen...", command=self._browse_med).pack(side="right")
 
-        dst_frame = ttk.LabelFrame(self.root, text="3. Ziel-Chat in Rocket.Chat")
+        dst_frame = ttk.LabelFrame(self.root, text="3. Ziel-Chat & Nachrichten-Limit")
         dst_frame.pack(fill="x", **pad)
 
-        ttk.Label(dst_frame, text="Ziel (@user oder #channel):").grid(row=0, column=0, sticky="w", padx=8, pady=6)
-        self.target_entry = ttk.Entry(dst_frame, width=25)
-        self.target_entry.grid(row=0, column=1, sticky="w", padx=8, pady=6)
+        ttk.Label(dst_frame, text="Ziel (@user / #channel):").grid(row=0, column=0, sticky="w", padx=8, pady=4)
+        self.target_entry = ttk.Entry(dst_frame, width=22)
+        self.target_entry.grid(row=0, column=1, sticky="w", padx=6, pady=4)
         self.target_entry.insert(0, "@benutzername")
 
-        ttk.Label(dst_frame, text="Pause (Sek.):").grid(row=0, column=2, sticky="e", padx=4, pady=6)
+        ttk.Label(dst_frame, text="Pause (Sek.):").grid(row=0, column=2, sticky="e", padx=4, pady=4)
         self.delay_entry = ttk.Entry(dst_frame, width=6)
-        self.delay_entry.grid(row=0, column=3, sticky="w", padx=4, pady=6)
+        self.delay_entry.grid(row=0, column=3, sticky="w", padx=4, pady=4)
         self.delay_entry.insert(0, "0.15")
 
-        ttk.Button(dst_frame, text="Chat-Verlauf vorher leeren", command=self._clean_chat).grid(
-            row=0, column=4, padx=8, pady=6
+        ttk.Button(dst_frame, text="Chat-Verlauf leeren", command=self._clean_chat).grid(
+            row=0, column=4, padx=8, pady=4, sticky="ew"
+        )
+
+        ttk.Label(dst_frame, text="Max. Zeichen/Nachricht:").grid(row=1, column=0, sticky="w", padx=8, pady=4)
+        self.maxlen_entry = ttk.Entry(dst_frame, width=10)
+        self.maxlen_entry.grid(row=1, column=1, sticky="w", padx=6, pady=4)
+        self.maxlen_entry.insert(0, "4500")
+
+        ttk.Button(dst_frame, text="Server-Limit setzen (Admin)", command=self._apply_server_limit).grid(
+            row=1, column=4, padx=8, pady=4, sticky="ew"
         )
 
         ctrl_frame = ttk.Frame(self.root)
@@ -124,9 +133,8 @@ class WhatsAppToRocketChatApp:
 
         log_frame = ttk.LabelFrame(self.root, text="Protokoll")
         log_frame.pack(fill="both", expand=True, **pad)
-        self.log_box = scrolledtext.ScrolledText(log_frame, height=14, state="disabled", font=("Consolas", 9))
+        self.log_box = scrolledtext.ScrolledText(log_frame, height=13, state="disabled", font=("Consolas", 9))
         self.log_box.pack(fill="both", expand=True, padx=6, pady=6)
-
     def _toggle_mode(self):
         if self.mode_var.get() == "zip":
             self.folder_frame.pack_forget()
@@ -174,6 +182,7 @@ class WhatsAppToRocketChatApp:
             user_id=self.uid_entry.get(),
             auth_token=self.token_entry.get(),
             delay=float(self.delay_entry.get() or 0.15),
+            max_msg_len=int(self.maxlen_entry.get() or 4500),
         )
 
     def _save_config(self):
@@ -181,9 +190,10 @@ class WhatsAppToRocketChatApp:
             "url": self.url_entry.get(),
             "user_id": self.uid_entry.get(),
             "auth_token": self.token_entry.get(),
+            "max_msg_len": self.maxlen_entry.get(),
         }
         CONFIG_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
-        self._log("Zugangsdaten lokal in config.json gespeichert.")
+        self._log("Zugangsdaten & Einstellungen lokal in config.json gespeichert.")
 
     def _load_config(self):
         if CONFIG_FILE.exists():
@@ -195,6 +205,9 @@ class WhatsAppToRocketChatApp:
                 self.uid_entry.insert(0, data.get("user_id", ""))
                 self.token_entry.delete(0, tk.END)
                 self.token_entry.insert(0, data.get("auth_token", ""))
+                if "max_msg_len" in data:
+                    self.maxlen_entry.delete(0, tk.END)
+                    self.maxlen_entry.insert(0, str(data["max_msg_len"]))
             except Exception:
                 pass
 
@@ -206,6 +219,16 @@ class WhatsAppToRocketChatApp:
         except Exception as e:
             messagebox.showerror("Verbindungsfehler", str(e))
             self._log(f"Fehler: {e}")
+
+    def _apply_server_limit(self):
+        try:
+            limit = int(self.maxlen_entry.get().strip())
+            self._get_client().set_server_max_size(limit)
+            messagebox.showinfo("Erfolg", f"Server-Limit (Message_MaxAllowedSize) auf {limit} Zeichen gesetzt.")
+            self._log(f"Server-Limit erfolgreich auf {limit} Zeichen gesetzt.")
+        except Exception as e:
+            messagebox.showerror("Fehler", str(e))
+            self._log(f"Fehler beim Setzen des Server-Limits: {e}")
 
     def _clean_chat(self):
         target = self.target_entry.get().strip()
@@ -253,7 +276,8 @@ class WhatsAppToRocketChatApp:
     def _stop_import(self):
         if self.importer:
             self.importer.stop()
-        
+
+
 if __name__ == "__main__":
     root = tk.Tk()
     app = WhatsAppToRocketChatApp(root)
