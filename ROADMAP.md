@@ -13,6 +13,8 @@ This roadmap outlines the planned features and milestones to evolve this tool fr
 - [x] Unicode NFC normalization to prevent missing attachments with special characters/umlauts (`ä`, `ö`, `ü`).
 - [x] Local configuration storage (`config.json`), connection test, and chat history cleanup (`rooms.cleanHistory`).
 
+## 🚀 v0.1.3 - Better Security and first Help-Tool
+
 ---
 
 ## 🚀 v0.2 – Integrated 2-Step Wizard (Extractor + Importer)

@@ -13,6 +13,7 @@ Diese Roadmap beschreibt die geplanten Meilensteine, um das Tool von einem reine
 - [x] Automatische Unicode-NFC-Normalisierung gegen fehlende Dateien bei Umlauten (`ä`, `ö`, `ü`).
 - [x] Lokale Konfigurationsspeicherung (`config.json`), Verbindungstest und Chat-Bereinigung (`rooms.cleanHistory`).
 
+## 🚀 v0.1.3 - Bessere Sicherheit und erstes Hilfe-Tool für Anwender
 ---
 
 ## 🚀 v0.2 – Integrierter 2-Schritt-Assistent (Extractor + Importer)
