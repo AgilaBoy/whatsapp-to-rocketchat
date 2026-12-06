@@ -1,6 +1,6 @@
 🇬🇧 **English** | 🇩🇪 [Deutsch](README.de.md)
 
-# WhatsApp to Rocket.Chat Importer (v0.1)
+# WhatsApp to Rocket.Chat Importer (v0.1.1)
 
 A cross-platform desktop GUI tool (Linux, Windows, macOS) to migrate full WhatsApp chat histories — **including all images, PDFs, videos, and voice messages** — into your self-hosted Rocket.Chat server (Direct Messages, public channels, or private groups).
 
