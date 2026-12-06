@@ -1,3 +1,4 @@
+🇬🇧 **English** | 🇩🇪 [Deutsch](ROADMAP.de.md)
 # Project Roadmap – WhatsApp to Rocket.Chat Importer
 
 This roadmap outlines the planned features and milestones to evolve this tool from a basic importer into an all-in-one WhatsApp migration suite for Rocket.Chat.
