@@ -18,7 +18,7 @@ A cross-platform desktop GUI tool (Linux, Windows, macOS) to migrate full WhatsA
 
 ### 1. Clone the repository & install dependencies
 ```bash
-git clone https://github.com
+git clone https://github.com/AgilaBoy/whatsapp-to-rocketchat.git
 cd whatsapp-to-rocketchat
 pip install -r requirements.txt
 ```

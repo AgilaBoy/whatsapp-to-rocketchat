@@ -17,7 +17,7 @@ Ein plattformübergreifendes Desktop-Tool mit grafischer Oberfläche (Linux, Win
 
 ### 1. Repository klonen & Abhängigkeiten installieren
 ```bash
-git clone https://github.com
+git clone https://github.com/AgilaBoy/whatsapp-to-rocketchat.git
 cd whatsapp-to-rocketchat
 pip install -r requirements.txt
 ```
