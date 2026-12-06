@@ -33,7 +33,7 @@ python3 app.py
 
 ## Anleitung: Sehr große Chats ohne WhatsApp-Limit exportieren
 
-Wenn WhatsApp auf dem Smartphone meldet, dass ein Chat zu groß für den normalen Export ist, lässt er sich über das Open-Source-Tool [WhatsApp Chat Exporter](https://github.com) auslesen:
+Wenn WhatsApp auf dem Smartphone meldet, dass ein Chat zu groß für den normalen Export ist, lässt er sich über das Open-Source-Tool [WhatsApp Chat Exporter](https://github.com/KnugiHK/Whatsapp-Chat-Exporter) auslesen:
 
 1. **64-stelligen Schlüssel generieren:** In WhatsApp unter *Einstellungen > Chats > Chat-Backup > Ende-zu-Ende-verschlüsseltes Backup* einen 64-stelligen Schlüssel erstellen, notieren und ein lokales Backup anstoßen.
 2. **Dateien auf den PC kopieren:** Vom Smartphone aus `Android/media/com.whatsapp/WhatsApp/` die Datei `Databases/msgstore.db.crypt15` sowie den Ordner `Media/` kopieren.

@@ -34,7 +34,7 @@ python3 app.py
 
 ## Guide: Exporting Very Large Chats (Bypassing WhatsApp's Size Limit)
 
-If WhatsApp reports that a chat is too large for the built-in export feature, you can extract it using the open-source [WhatsApp Chat Exporter](https://github.com):
+If WhatsApp reports that a chat is too large for the built-in export feature, you can extract it using the open-source [WhatsApp Chat Exporter](https://github.com/KnugiHK/Whatsapp-Chat-Exporter):
 
 1. **Generate a 64-digit encryption key:** In WhatsApp, go to *Settings > Chats > Chat backup > End-to-end encrypted backup*, generate a 64-digit key, save it safely, and run a local backup.
 2. **Copy files to your PC:** From your phone (`Android/media/com.whatsapp/WhatsApp/`), copy `Databases/msgstore.db.crypt15` and the `Media/` folder to your computer.
