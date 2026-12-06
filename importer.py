@@ -109,7 +109,7 @@ class RocketChatWhatsAppImporter:
         )
         if r.status_code != 200 or not r.json().get("success"):
             raise RuntimeError(f"Bereinigen fehlgeschlagen: {r.text}")
-        def _upload_media(self, room_id: str, filename: str, file_bytes: bytes, description: str):
+    def _upload_media(self, room_id: str, filename: str, file_bytes: bytes, description: str):
         mime_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
         short_desc = description[:self.max_msg_len]
         r = requests.post(
