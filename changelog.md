@@ -1,4 +1,5 @@
-🇬🇧 **English** | 🇩🇪 [Deutsch](CHANGELOG.de.md)
+🇬🇧 **English** | 🇩🇪 [Deutsch](changelog.de.md)
+
 # Changelog
 
 All notable changes to the **WhatsApp to Rocket.Chat Importer** project will be documented in this file.
@@ -7,7 +8,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com), and this 
 
 ---
 
-## – 2026-12-06
+## [0.1.2] – 2026-12-06
+
+### Added
+* **Persistent session log (`result.log`):**
+  * Every run writes a timestamped log file into the working directory with levels INFO / WARN / ERROR / DEBUG.
+  * The GUI protocol is fully mirrored there so the complete session remains available after the program is closed.
+* **Improved error messages:**
+  * Network errors (timeout, SSL, connection failure) are translated into clear, actionable German messages with concrete hints (firewall, VPN, certificate, …).
+  * HTTP status codes (401, 403, 413, 429, 500, …) receive human-readable explanations instead of raw API responses.
+* **Input validation:**
+  * Missing Server URL, User-ID or Auth-Token, invalid numbers for delay/character limit and missing source files are checked before the import starts.
+
+### Fixed
+* Clearer distinction between input errors and real connection/API failures in message boxes.
+* Media file read failures and upload problems are counted and summarized at the end of the import (`Nachrichten: X | Fehler: Y | Warnungen: Z`).
+
+### Changed
+* `result.log` added to `.gitignore`.
+
+---
+
+## [0.1.1] – 2026-12-06
 
 ### Added
 * **Automatic Message Chunking (Oversized Message Splitting):**
@@ -24,13 +46,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com), and this 
 
 ---
 
-## – 2026-12-06
+## [0.1.0] – 2026-12-06
 
 ### Added
 * **Cross-Platform Desktop GUI (`app.py`):** Built with Python & Tkinter for Linux, Windows, and macOS.
 * **Dual Import Modes (`importer.py`):**
   * *ZIP Mode:* Direct import of official WhatsApp chat exports (`.zip` from Android & iOS).
-  * *Folder Mode:* Direct import of extracted databases from [WhatsApp Chat Exporter](https://github.com) (`.txt` + `separated/` media directories) to bypass WhatsApp's built-in export size limits.
+  * *Folder Mode:* Direct import of extracted databases from [WhatsApp Chat Exporter](https://github.com/KnugiHK/Whatsapp-Chat-Exporter) (`.txt` + `separated/` media directories) to bypass WhatsApp's built-in export size limits.
 * **Modern Rocket.Chat Upload Flow:** Full support for the two-step media upload pipeline (`rooms.media` + `rooms.mediaConfirm`) introduced in recent Rocket.Chat releases, alongside legacy single-step compatibility.
 * **Unicode NFC Normalization:** Automatic normalization of filenames and chat references to prevent missing attachments caused by composed vs. decomposed umlauts and special characters (`ä`, `ö`, `ü`, `ß`).
 * **Convenience & Safety Features:**

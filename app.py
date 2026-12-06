@@ -4,15 +4,17 @@ import threading
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, scrolledtext, ttk
+
 from importer import RocketChatWhatsAppImporter
 
 CONFIG_FILE = Path("config.json")
+LOG_FILE = Path("result.log")
 
 
 class WhatsAppToRocketChatApp:
     def __init__(self, root: tk.Tk):
         self.root = root
-        self.root.title("WhatsApp to Rocket.Chat Importer v0.1.1")
+        self.root.title("WhatsApp to Rocket.Chat Importer v0.1.2")
         self.root.geometry("760x710")
         self.root.resizable(True, True)
 
@@ -21,6 +23,7 @@ class WhatsAppToRocketChatApp:
 
         self._build_ui()
         self._load_config()
+        self._log(f"Programm gestartet. Log-Datei: {LOG_FILE.resolve()}")
 
     def _build_ui(self):
         pad = {"padx": 10, "pady": 5}
@@ -131,10 +134,15 @@ class WhatsAppToRocketChatApp:
         self.status_lbl = ttk.Label(ctrl_frame, text="0 / 0")
         self.status_lbl.pack(side="right")
 
-        log_frame = ttk.LabelFrame(self.root, text="Protokoll")
+        log_frame = ttk.LabelFrame(self.root, text="Protokoll  (zusätzlich in result.log)")
         log_frame.pack(fill="both", expand=True, **pad)
         self.log_box = scrolledtext.ScrolledText(log_frame, height=13, state="disabled", font=("Consolas", 9))
         self.log_box.pack(fill="both", expand=True, padx=6, pady=6)
+
+    # ------------------------------------------------------------------
+    # UI-Hilfen
+    # ------------------------------------------------------------------
+
     def _toggle_mode(self):
         if self.mode_var.get() == "zip":
             self.folder_frame.pack_forget()
@@ -167,6 +175,7 @@ class WhatsAppToRocketChatApp:
             self.log_box.insert(tk.END, msg + "\n")
             self.log_box.see(tk.END)
             self.log_box.configure(state="disabled")
+
         self.root.after(0, append)
 
     def _update_progress(self, current: int, total: int):
@@ -174,15 +183,38 @@ class WhatsAppToRocketChatApp:
             self.progress["maximum"] = total
             self.progress["value"] = current
             self.status_lbl.config(text=f"{current} / {total}")
+
         self.root.after(0, upd)
 
     def _get_client(self) -> RocketChatWhatsAppImporter:
+        url = self.url_entry.get().strip()
+        uid = self.uid_entry.get().strip()
+        token = self.token_entry.get().strip()
+
+        if not url:
+            raise ValueError("Server-URL fehlt.")
+        if not uid:
+            raise ValueError("User-ID fehlt.")
+        if not token:
+            raise ValueError("Auth-Token fehlt.")
+
+        try:
+            delay = float(self.delay_entry.get() or 0.15)
+        except ValueError:
+            raise ValueError("Pause (Sek.) muss eine Zahl sein (z. B. 0.15).")
+
+        try:
+            max_len = int(self.maxlen_entry.get() or 4500)
+        except ValueError:
+            raise ValueError("Max. Zeichen/Nachricht muss eine ganze Zahl sein.")
+
         return RocketChatWhatsAppImporter(
-            url=self.url_entry.get(),
-            user_id=self.uid_entry.get(),
-            auth_token=self.token_entry.get(),
-            delay=float(self.delay_entry.get() or 0.15),
-            max_msg_len=int(self.maxlen_entry.get() or 4500),
+            url=url,
+            user_id=uid,
+            auth_token=token,
+            delay=delay,
+            max_msg_len=max_len,
+            log_file=LOG_FILE,
         )
 
     def _save_config(self):
@@ -192,8 +224,12 @@ class WhatsAppToRocketChatApp:
             "auth_token": self.token_entry.get(),
             "max_msg_len": self.maxlen_entry.get(),
         }
-        CONFIG_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
-        self._log("Zugangsdaten & Einstellungen lokal in config.json gespeichert.")
+        try:
+            CONFIG_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
+            self._log("Zugangsdaten & Einstellungen lokal in config.json gespeichert.")
+        except OSError as e:
+            messagebox.showerror("Speicherfehler", f"config.json konnte nicht geschrieben werden:\n{e}")
+            self._log(f"Fehler beim Speichern der Config: {e}")
 
     def _load_config(self):
         if CONFIG_FILE.exists():
@@ -208,30 +244,47 @@ class WhatsAppToRocketChatApp:
                 if "max_msg_len" in data:
                     self.maxlen_entry.delete(0, tk.END)
                     self.maxlen_entry.insert(0, str(data["max_msg_len"]))
-            except Exception:
-                pass
+            except Exception as e:
+                self._log(f"Config konnte nicht geladen werden: {e}")
+
+    # ------------------------------------------------------------------
+    # Aktionen
+    # ------------------------------------------------------------------
 
     def _test_conn(self):
         try:
-            res = self._get_client().test_connection()
+            client = self._get_client()
+            res = client.test_connection()
             messagebox.showinfo("Erfolg", res)
             self._log(res)
+        except ValueError as e:
+            messagebox.showerror("Eingabefehler", str(e))
+            self._log(f"Eingabefehler: {e}")
         except Exception as e:
             messagebox.showerror("Verbindungsfehler", str(e))
-            self._log(f"Fehler: {e}")
+            self._log(f"Verbindungsfehler: {e}")
 
     def _apply_server_limit(self):
         try:
             limit = int(self.maxlen_entry.get().strip())
             self._get_client().set_server_max_size(limit)
-            messagebox.showinfo("Erfolg", f"Server-Limit (Message_MaxAllowedSize) auf {limit} Zeichen gesetzt.")
+            messagebox.showinfo(
+                "Erfolg",
+                f"Server-Limit (Message_MaxAllowedSize) auf {limit} Zeichen gesetzt.",
+            )
             self._log(f"Server-Limit erfolgreich auf {limit} Zeichen gesetzt.")
+        except ValueError:
+            messagebox.showerror("Eingabefehler", "Bitte eine gültige Ganzzahl für das Zeichenlimit eingeben.")
+            self._log("Eingabefehler: Ungültiges Zeichenlimit.")
         except Exception as e:
             messagebox.showerror("Fehler", str(e))
             self._log(f"Fehler beim Setzen des Server-Limits: {e}")
 
     def _clean_chat(self):
         target = self.target_entry.get().strip()
+        if not target:
+            messagebox.showerror("Eingabefehler", "Bitte zuerst ein Ziel (@user / #channel) angeben.")
+            return
         if not messagebox.askyesno(
             "Chat leeren?",
             f"Sollen wirklich ALLE Nachrichten und Dateien in '{target}' unwiderruflich gelöscht werden?",
@@ -251,9 +304,28 @@ class WhatsAppToRocketChatApp:
         txt_p = self.txt_entry.get().strip() if mode == "folder" else ""
         med_p = self.med_entry.get().strip() if mode == "folder" else ""
 
-        self.importer = self._get_client()
+        # Vorab-Validierung
+        if not target:
+            messagebox.showerror("Eingabefehler", "Bitte ein Ziel (@user / #channel) angeben.")
+            return
+        if mode == "zip" and not zip_p:
+            messagebox.showerror("Eingabefehler", "Bitte eine ZIP-Datei auswählen.")
+            return
+        if mode == "folder" and not txt_p:
+            messagebox.showerror("Eingabefehler", "Bitte eine TXT-Datei auswählen.")
+            return
+
+        try:
+            self.importer = self._get_client()
+        except ValueError as e:
+            messagebox.showerror("Eingabefehler", str(e))
+            self._log(f"Eingabefehler: {e}")
+            return
+
         self.start_btn.config(state="disabled")
         self.stop_btn.config(state="normal")
+        self._log("-" * 50)
+        self._log("Import wird vorbereitet...")
 
         def worker():
             try:
@@ -276,6 +348,7 @@ class WhatsAppToRocketChatApp:
     def _stop_import(self):
         if self.importer:
             self.importer.stop()
+            self._log("Abbruch angefordert – warte auf laufende Anfrage...")
 
 
 if __name__ == "__main__":

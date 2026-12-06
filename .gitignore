@@ -1,4 +1,5 @@
 config.json
+result.log
 .env
 __pycache__/
 *.pyc
